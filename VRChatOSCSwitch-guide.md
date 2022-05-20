@@ -21,25 +21,60 @@ If you have troubles figuring it out though, you can use this wiki page to learn
 The JSON structure is as follows:
 ```json
 {
-  "InPort": 9000,
-  "OutPort": 9001,
-  "ControlInPort": 8000,
-  "ControlOutPort": 8001,
+  "OutPort": 9000,
+  "InPort": 9001,
+  "RemoteControlOutPort": 8000,
+  "RemoteControlInPort": 8001,
+  "HidePublicIP": true,
   "OSCPrograms": [
     {
-      "Name": "Oh wow!",
-      "ExecutablePath": "D:\\TheIncredibleApp.exe",
-      "CommandLine": "-udpin=$InPort$ -udpout=$OutPort$",
-      "FwdInPort": 10000,
-      "FwdOutPort": 10001,
+      "Name": "TargetAppName",
+      "ExecutablePath": "C:\\TargetApp.exe",
+      "CommandLine": "--osc=$InPort$:127.0.0.1:$OutPort$",
+      "FwdOutPort": 10000,
+      "FwdInPort": 10001,
       "SeparateConsole": true,
       "Addresses": [
         {
-          "Address": "/thetarget/address",
+          "Address": "/avatar/parameters",
           "Parameters": [
             "param1",
             "param2"
           ]
+        },
+        {
+          "Address": "/something/else",
+          "Parameters": [
+            "cpu",
+            "ram"
+          ]
+        }
+      ]
+    }
+  ],
+  "GETTargets": [
+    {
+      "Address": "http://targetwebsite.pop/hello",
+      "TargetAddress": "/avatar/parameters/ToWebsite",
+      "Vars": [
+        {
+          "VarName": "constant1",
+          "VarType": "int",
+          "Value": 100,
+          "Constant": true
+        },
+        {
+          "VarName": "constant2",
+          "VarType": "int",
+          "Value": 100,
+          "Constant": true
+        },
+        {
+          "VarName": "oscsas",
+          "VarType": "float",
+          "MinValue": 2,
+          "MaxValue": 5,
+          "Constant": false
         }
       ]
     }
@@ -53,12 +88,17 @@ The JSON structure is as follows:
 The main values contains the required settings for the OSC switch to run and interface itself with the OSC server.
 
 ### InPort/OutPort (*int*)
-These values are used to tell the OSC switch program which UDP ports of the target program, that needs to be interfaced with the OSC programs hosted by the switch itself.<br />
-For example, these ports will be **9000** for *InPort*, and **9001** for *OutPort*, if used with VRChat.
+These values are used to specify to the OSC switch program which UDP ports from the OSC server should be forwarded to the OSC clients hosted by the switch itself.<br />
+For example, these ports will be **9000** for *OutPort*, and **9001** for *InPort*, if used with VRChat.
 
-### ControlInPort/ControlOutPort (*int*)
-These values are used by the switch program to open a local OSC server which can be controlled remotely.<br />
-This allows you to send OSC packets remotely to the switch. These packets will then be forwarded to both the OSC server and the OSC clients.
+### RemoteControlInPort/RemoteControlOutPort (*int*)
+These values will be used by the switch program to allow external packets from outside the loopback area.<br />
+This is required to allow packets from outside your PC from being picked up by the switch program. If you don't specify them, it will **only** be able to accept incoming packets from programs running on the switch program's host that are sending data to `127.0.0.1:$InPort$`.<br />
+These packets will be forwarded automatically to both the OSC server and the OSC clients.
+
+### HidePublicIP (_bool, **defaults to true if not specified**_)
+Setting this to false will show your public IP in the console, when logging on boot-up.<br />
+It is set to true by default for security reasons.
 
 <hr />
 
@@ -76,8 +116,8 @@ This parameter is not required for the OSC switch to work. You can run the OSC c
 ### CommandLine (*string*, optional)
 This is the command line that will be passed to the executable on boot-up.<br />
 You can use the following parameters in the command line, which will be replaced with the correct values during boot-up:
-- `$InPort$`, will be replaced by the value assigned to *FwdInPort*.
-- `$OutPort$`, will be replaced by the value assigned to *FwdOutPort*.
+- `$InPort$`, which is the **OSC server's input port**, will be replaced by the value assigned to *FwdOutPort*, which is the **OSC client's output**.
+- `$OutPort$`, which is the **OSC server's output port**, will be replaced by the value assigned to *FwdInPort*, which is the **OSC client's input**.
 
 ### FwdInPort/FwdOutPort (*int*)
 These values are used to create the connection between the OSC client and the OSC switch.<br />
@@ -99,3 +139,8 @@ The target address containing all the parameters that need to be forwarded to th
 
 ### Params (*string[]*)
 The parameters contained under the address. (*e.g. MouthPout, MouthUpper etc...*)
+
+<hr />
+
+## GETTargets array
+TBD
